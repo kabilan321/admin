@@ -7,21 +7,22 @@
  *
  *  1. Tab title "Ecozynth Admin" and light theme by default.
  *  2. Ecozynth logo instead of the Medusa logo (login, reset, invite).
- *  3. "Create product" form:
- *     - step 1: extra text fields (saved to the product's metadata in
- *       Supabase); Medusa's "product with variants" section removed.
- *     - step 2: only Categories, Sizes (checkboxes) and one Price. Ticked
- *       sizes become Medusa's "Size" option with one variant per size.
- *       Shipping profile and sales channel are filled in automatically.
- *     - step 1: Medusa's long "Description" is replaced by "Short description"
- *       (the website shows only the short one).
+ *  3. "Create product" form (Products → Create; the Aqua / Solar pages have
+ *     their own simpler "Add product" form):
+ *     - step 1: Medusa's "product with variants" section removed; Medusa's
+ *       long "Description" replaced by "Short description" (the website
+ *       shows only the short one).
+ *     - step 2: only Categories and one Price. Shipping profile and sales
+ *       channel are filled in automatically. The category decides whether
+ *       the product is Aqua or Solar.
  *     - step 3 (variants grid): only Title, "In stock" and the INR price.
+ *     Aqua / Solar custom fields are filled in on the product page.
  *  4. Medusa's long "Description" also removed from the product page's
  *     "Edit" drawer and General section; Metadata, JSON, Options, Variants and
- *     Attributes boxes hidden there (sizes, price and stock are edited in the
- *     "Sizes, Price & Stock" widget instead).
+ *     Attributes boxes hidden there (price and stock are edited in the
+ *     "Price & Stock" widget instead).
  *     Products list: "Categories" column instead of "Collection".
- *     Main menu: "Customization requests" right below Products.
+ *     Main menu: "Aqua", "Solar" and "Custom fields" right below Products.
  *  5. No "(Optional)" text next to field labels anywhere in the admin. The
  *     fields stay optional; only the label text is hidden.
  *
@@ -34,26 +35,15 @@ const path = require("path");
 
 const ADMIN_TITLE = "Ecozynth Admin";
 
-/** Product fields shared by the create form and the product page widget. */
+/** Product fields of the create form (saved to the product's metadata). */
 const SHORT_DESCRIPTION = ["short_description", "Short description"];
-// First four: shown next to the product name on the website.
-// The rest: shown below, under "Additional Details".
-const DETAIL_FIELDS = [
-  ["product_code", "Product Code"],
-  ["color", "Color"],
-  ["size", "Size"],
-  ["length", "Length"],
-  ["fabric", "Fabric"],
-  ["material", "Material"],
-  ["fit", "Fit"],
-  ["collar", "Collar"],
-  ["body_color", "Body Color"],
-  ["border_color", "Border Color"],
-  ["neckline", "Neckline"],
-];
+// Fixed extra text fields on step 1 of "Create product". Empty: Ecozynth's
+// product fields depend on Aqua / Solar and are managed under "Custom fields"
+// (filled in on the product page, or in the Aqua / Solar "Add product" form).
+const DETAIL_FIELDS = [];
 
-/** Sizes offered on step 2 of "Create product", and the price currency. */
-const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+/** Sizes offered on step 2 of "Create product" (none for Ecozynth), and the price currency. */
+const SIZES = [];
 const CURRENCY = "inr";
 
 // 1. Title and theme ---------------------------------------------------------
@@ -145,6 +135,7 @@ function EcozynthShortDescription({ form }) {
   return jsx(EcozynthTextField, { form, name: ECOZYNTH_SHORT_DESCRIPTION[0], label: ECOZYNTH_SHORT_DESCRIPTION[1], multiline: true });
 }
 function EcozynthDetailFields({ form }) {
+  if (!ECOZYNTH_DETAIL_FIELDS.length) return null;
   return jsx("div", {
     className: "grid grid-cols-1 gap-4 md:grid-cols-2",
     children: ECOZYNTH_DETAIL_FIELDS.map(([name, label]) => jsx(EcozynthTextField, { form, name, label }, name))
@@ -236,10 +227,11 @@ function EcozynthOrganizeSection({ form }) {
       render: ({ field }) => jsxs(Form.Item, { children: [
         jsx(Form.Label, { children: "Categories" }),
         jsx(Form.Control, { children: jsx(CategoryCombobox, { ...field }) }),
+        hint("Pick a category under Aqua or Solar: it decides which shop page the product appears on."),
         jsx(Form.ErrorMessage, {})
       ] })
     }),
-    jsxs("div", { className: "flex flex-col gap-y-3", children: [
+    ECOZYNTH_SIZES.length === 0 ? null : jsxs("div", { className: "flex flex-col gap-y-3", children: [
       jsx(Label, { size: "small", weight: "plus", children: "Sizes" }),
       jsx("div", {
         role: "group",
@@ -275,7 +267,9 @@ function EcozynthOrganizeSection({ form }) {
         value: price,
         onChange: (e) => changePrice(e.target.value)
       }),
-      hint("Used for every size. You can still change the price of a single size on the last step.")
+      hint(ECOZYNTH_SIZES.length
+        ? "Used for every size. You can still change the price of a single size on the last step."
+        : "Price including GST. You can still change it on the last step.")
     ] })
   ] });
 }
@@ -445,20 +439,41 @@ function patchProductListFields(code) {
     .replace(LIST_QUERY, `$1,\n      fields: ${LIST_FIELDS}$2`);
 }
 
-// Main menu: "Customization requests" as its own item right below Products
-// (page: src/admin/routes/customization-requests/page.tsx)
+// Main menu: "Aqua", "Solar" and "Custom fields" as their own items right
+// below Products (pages: src/admin/routes/aqua, solar and custom-fields).
+// Icons are drawn inline (15x15 like Medusa's) so no extra imports are needed.
 const SIDEBAR_MARKER = "var useCoreRoutes = ";
 const SIDEBAR_AFTER_PRODUCTS = /(\n(\s*)\.\.\.canReadInventory \? \[)/;
 const SIDEBAR_JSX = /(jsx\d*)\(Tag, \{\}\)/;
+const SIDEBAR_ITEMS = [
+  {
+    label: "Aqua",
+    to: "/aqua",
+    path: "M7.5 1.75S3.5 6.1 3.5 9a4 4 0 0 0 8 0c0-2.9-4-7.25-4-7.25Z",
+  },
+  {
+    label: "Solar",
+    to: "/solar",
+    path: "M7.5 1v1.25M7.5 12.75V14M1 7.5h1.25M12.75 7.5H14M2.9 2.9l.9.9M11.2 11.2l.9.9M2.9 12.1l.9-.9M11.2 3.8l.9-.9M10 7.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z",
+  },
+  {
+    label: "Custom fields",
+    to: "/custom-fields",
+    path: "M2.5 3.5h10M2.5 7.5h10M2.5 11.5h6",
+  },
+];
 
 function patchSidebar(code) {
   const jsxFn = code.match(SIDEBAR_JSX);
-  if (!jsxFn || !SIDEBAR_AFTER_PRODUCTS.test(code) || !/\bSquareTwoStack\b/.test(code)) return null;
-  return code.replace(
-    SIDEBAR_AFTER_PRODUCTS,
-    (_m, all, indent) =>
-      `\n${indent}{\n${indent}  icon: ${jsxFn[1]}(SquareTwoStack, {}),\n${indent}  label: "Customization requests",\n${indent}  to: "/customization-requests"\n${indent}},${all}`
-  );
+  if (!jsxFn || !SIDEBAR_AFTER_PRODUCTS.test(code)) return null;
+  const j = jsxFn[1];
+  return code.replace(SIDEBAR_AFTER_PRODUCTS, (_m, all, indent) => {
+    const items = SIDEBAR_ITEMS.map(
+      (item) =>
+        `\n${indent}{\n${indent}  icon: ${j}("svg", { width: 15, height: 15, viewBox: "0 0 15 15", fill: "none", stroke: "currentColor", strokeWidth: 1.3, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, children: ${j}("path", { d: ${JSON.stringify(item.path)} }) }),\n${indent}  label: ${JSON.stringify(item.label)},\n${indent}  to: ${JSON.stringify(item.to)}\n${indent}},`
+    ).join("");
+    return `${items}${all}`;
+  });
 }
 
 function patchEditForm(code) {
@@ -490,7 +505,7 @@ const PATCHES = [
   { name: "create product variants grid", marker: VARIANTS_GRID_MARKER, apply: patchVariantsGrid },
   { name: "product page boxes", marker: DETAIL_PAGE_MARKER, apply: patchDetailPageBoxes },
   { name: "products list categories column", marker: PRODUCT_COLUMNS_MARKER, apply: patchCategoryColumn },
-  { name: "main menu customization requests", marker: SIDEBAR_MARKER, apply: patchSidebar },
+  { name: "main menu Aqua / Solar / Custom fields", marker: SIDEBAR_MARKER, apply: patchSidebar },
   { name: "products list category fields", marker: PRODUCT_LIST_MARKER, apply: patchProductListFields },
   { name: "hide optional labels", marker: OPTIONAL_MARKER, apply: patchOptionalLabels },
 ];

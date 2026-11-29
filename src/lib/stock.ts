@@ -97,6 +97,30 @@ export async function getPriceStock(container: MedusaContainer, productId: strin
 }
 
 /**
+ * Price and stock for many products at once (product lists), in variant order.
+ * Works before a stock location exists: tracked stock then reads as 0.
+ */
+export async function getPriceStockForProducts(
+  container: MedusaContainer,
+  productIds: string[]
+): Promise<Map<string, VariantPriceStock[]>> {
+  const out = new Map<string, VariantPriceStock[]>()
+  if (!productIds.length) return out
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const [variants, { data: locations }] = await Promise.all([
+    loadVariants(container, { product_id: productIds }),
+    query.graph({ entity: "stock_location", fields: ["id"] }),
+  ])
+  const locationId = (locations[0]?.id as string | undefined) ?? ""
+  for (const v of variants) {
+    const list = out.get(v.product_id) ?? []
+    list.push({ id: v.id, title: v.title, price: basePrice(v)?.amount ?? null, stock: available(v, locationId) })
+    out.set(v.product_id, list)
+  }
+  return out
+}
+
+/**
  * Sets the INR price of each variant. Leaves one price per variant, so the
  * same price applies on the website for every region.
  */

@@ -1,86 +1,55 @@
-// @ts-nocheck
-import {
-  ExecArgs,
-  IProductModuleService,
-  IRegionModuleService,
-  ISalesChannelModuleService,
-} from "@medusajs/framework/types";
-import { Modules } from "@medusajs/framework/utils";
+import type { ExecArgs } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { createRegionsWorkflow, updateStoresWorkflow } from "@medusajs/medusa/core-flows"
+import { ensureDivisionRoots } from "../lib/divisions"
 
+/**
+ * One-time store setup for Ecozynth (no sample products):
+ *  - INR as the store's default currency
+ *  - an "India" region in INR
+ *  - the "Aqua" and "Solar" top-level categories
+ *
+ * Run with:  npm run seed    (then: npx medusa exec ./src/scripts/setup-checkout.ts)
+ * Safe to run again: anything that already exists is kept.
+ */
 export default async function seed({ container }: ExecArgs) {
-  const productModule: IProductModuleService = container.resolve(Modules.PRODUCT);
-  const regionModule: IRegionModuleService = container.resolve(Modules.REGION);
-  const salesChannelModule: ISalesChannelModuleService = container.resolve(Modules.SALES_CHANNEL);
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const storeModule = container.resolve(Modules.STORE)
 
-  console.log("Seeding Ecozynth data...");
-
-  // Create sales channel if not exists
-  const existingChannels = await salesChannelModule.listSalesChannels({ name: "Online Store" });
-  if (existingChannels.length === 0) {
-    await salesChannelModule.createSalesChannels([{ name: "Online Store" }]);
-    console.log("✓ Sales channel created");
-  } else {
-    console.log("✓ Sales channel already exists");
+  // 1. INR as default currency
+  const [store] = await storeModule.listStores({}, { relations: ["supported_currencies"] })
+  const hasInrDefault = store.supported_currencies?.some((c) => c.currency_code === "inr" && c.is_default)
+  if (!hasInrDefault) {
+    await updateStoresWorkflow(container).run({
+      input: {
+        selector: { id: store.id },
+        update: { supported_currencies: [{ currency_code: "inr", is_default: true, is_tax_inclusive: true }] },
+      },
+    })
+    logger.info("Store currency set to INR.")
   }
 
-  // Create India region if not exists
-  const existingRegions = await regionModule.listRegions({ name: "India" });
-  if (existingRegions.length === 0) {
-    await regionModule.createRegions([
-      { name: "India", currency_code: "inr", countries: ["in"] },
-    ]);
-    console.log("✓ India region created");
-  } else {
-    console.log("✓ India region already exists");
+  // 2. India region
+  const { data: regions } = await query.graph({ entity: "region", fields: ["id"], filters: { currency_code: "inr" } })
+  if (!regions.length) {
+    await createRegionsWorkflow(container).run({
+      input: {
+        regions: [
+          {
+            name: "India",
+            currency_code: "inr",
+            countries: ["in"],
+            payment_providers: ["pp_system_default"],
+            is_tax_inclusive: true,
+          },
+        ],
+      },
+    })
+    logger.info('Created region "India" (INR).')
   }
 
-  // Create tags first
-  const tags = await productModule.createProductTags([
-    { value: "formal-shirts" },
-    { value: "cotton" },
-    { value: "long-kurtas" },
-    { value: "block-print" },
-  ]);
-  const tagMap = Object.fromEntries(tags.map((t) => [t.value, t.id]));
-  console.log("✓ Tags created");
-
-  const products = await productModule.createProducts([
-    {
-      title: "Handloom Cotton Formal Shirt",
-      handle: "handloom-cotton-formal-shirt",
-      description:
-        "A refined formal shirt woven from handloom cotton. Understated elegance for the modern professional.",
-      status: "published",
-      options: [
-        { title: "Size", values: ["XS", "S", "M", "L", "XL", "XXL"] },
-      ],
-      variants: [
-        { title: "S", sku: "HCFS-S", options: { Size: "S" }, manage_inventory: true },
-        { title: "M", sku: "HCFS-M", options: { Size: "M" }, manage_inventory: true },
-        { title: "L", sku: "HCFS-L", options: { Size: "L" }, manage_inventory: true },
-        { title: "XL", sku: "HCFS-XL", options: { Size: "XL" }, manage_inventory: true },
-      ],
-      tags: [{ id: tagMap["formal-shirts"] }, { id: tagMap["cotton"] }],
-    },
-    {
-      title: "Indigo Block Print Kurta",
-      handle: "indigo-block-print-kurta",
-      description:
-        "Hand block-printed with natural indigo dye on fine cotton. A statement piece rooted in tradition.",
-      status: "published",
-      options: [
-        { title: "Size", values: ["XS", "S", "M", "L", "XL", "XXL"] },
-      ],
-      variants: [
-        { title: "S", sku: "IBPK-S", options: { Size: "S" }, manage_inventory: true },
-        { title: "M", sku: "IBPK-M", options: { Size: "M" }, manage_inventory: true },
-        { title: "L", sku: "IBPK-L", options: { Size: "L" }, manage_inventory: true },
-        { title: "XL", sku: "IBPK-XL", options: { Size: "XL" }, manage_inventory: true },
-      ],
-      tags: [{ id: tagMap["long-kurtas"] }, { id: tagMap["block-print"] }],
-    },
-  ]);
-
-  console.log(`✓ ${products.length} products created`);
-  console.log("Seeding complete.");
+  // 3. Aqua and Solar top-level categories
+  await ensureDivisionRoots(container)
+  logger.info("Store setup done.")
 }

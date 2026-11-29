@@ -22,7 +22,7 @@ type Row = { id: string; title: string; price: number | null; stock: number | nu
 type Data = { has_sizes: boolean; variants: Row[] }
 type FormRow = { key: string; id?: string; title: string; price: string; stock: string }
 
-const sizeLabel = (title: string) => (/^default/i.test(title) ? "One size" : title)
+const sizeLabel = (title: string) => (/^default/i.test(title) ? "Standard" : title)
 const rupees = (n: number | null) =>
   n === null ? "-" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(n)
 const stockText = (n: number | null) => (n === null ? "Not tracked" : n === 0 ? "Sold out" : `${n} left`)

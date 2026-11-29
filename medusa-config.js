@@ -45,26 +45,20 @@ module.exports = defineConfig({
   },
   admin: {
     disable: false,
-    backendUrl: process.env.MEDUSA_BACKEND_URL || "http://localhost:9000",
+    // "/" = the admin calls the server it is served from, so the same build
+    // works on localhost, the Hostinger temporary domain and admin.ecozynth.com.
+    // Set MEDUSA_ADMIN_BACKEND_URL only if the admin is ever hosted separately.
+    backendUrl: process.env.MEDUSA_ADMIN_BACKEND_URL || "/",
     // Branding, logo and extra product fields (see admin-customizations.js).
     // Only called while building the admin, so the production server, which
     // runs from .medusa/server, never loads that file.
     vite: () => require("./admin-customizations").viteConfig(),
   },
   modules: [
-    {
-      // "Customize Your Own Saree" requests (src/modules/customization).
-      // `key` must match CUSTOMIZATION_MODULE: with it, `medusa build` doesn't
-      // need to load the module's TypeScript just to read its name.
-      key: "customization",
-      // Absolute path from this file's folder. A relative "./src/..." is
-      // resolved from the folder the server is started in; Hostinger starts
-      // start.js from the project root, so it found the TypeScript source
-      // instead of the compiled module and the backend could not start (503).
-      // At runtime this file runs from .medusa/server, so it points at the
-      // compiled module there; during the build it points at the source.
-      resolve: require("path").join(__dirname, "src", "modules", "customization"),
-    },
+    // Custom modules must use an absolute path from this file's folder
+    // (require("path").join(__dirname, "src", "modules", "<name>")): Hostinger
+    // starts start.js from the project root, and a relative "./src/..." then
+    // finds the TypeScript source instead of the compiled module (503).
     {
       resolve: "@medusajs/medusa/fulfillment",
       options: {
