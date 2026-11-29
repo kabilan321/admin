@@ -4,7 +4,7 @@ export default {
   en: {
     translation: {
       login: {
-        title: "Welcome to Bhuvan Reweaves",
+        title: "Welcome to Ecozynth",
         hint: "",
       },
     },

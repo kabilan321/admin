@@ -14,7 +14,7 @@ import {
  * Run with:  npx medusa exec ./src/scripts/setup-checkout.ts
  * Safe to run again: anything that already exists is reused.
  */
-const LOCATION_NAME = "Bhuvan Reweaves Studio"
+const LOCATION_NAME = "Ecozynth Warehouse"
 const SHIPPING_NAME = "Free shipping"
 const FULFILLMENT_PROVIDER = "manual_manual"
 

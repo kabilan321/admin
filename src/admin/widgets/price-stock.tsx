@@ -16,7 +16,7 @@ import { sdk } from "../lib/sdk"
  * orders; the website shows "Only 2 left", "Only 1 left", "Sold out".
  * Empty = not tracked (never sells out).
  *
- * Backend: src/api/admin/bhuvan/products/[id]/price-stock/route.ts
+ * Backend: src/api/admin/ecozynth/products/[id]/price-stock/route.ts
  */
 type Row = { id: string; title: string; price: number | null; stock: number | null }
 type Data = { has_sizes: boolean; variants: Row[] }
@@ -30,8 +30,8 @@ let newKey = 0
 
 const PriceStockWidget = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
   const queryClient = useQueryClient()
-  const url = `/admin/bhuvan/products/${product.id}/price-stock`
-  const queryKey = ["bhuvan-price-stock", product.id]
+  const url = `/admin/ecozynth/products/${product.id}/price-stock`
+  const queryKey = ["ecozynth-price-stock", product.id]
   const { data, isLoading } = useQuery({ queryKey, queryFn: () => sdk.client.fetch<Data>(url) })
   const rows = data?.variants ?? []
   const hasSizes = !!data?.has_sizes
@@ -220,7 +220,7 @@ const PriceStockWidget = ({ data: product }: DetailWidgetProps<AdminProduct>) =>
 
 export const config = defineWidgetConfig({
   zone: "product.details",
-  id: "bhuvan:price-stock",
+  id: "ecozynth:price-stock",
 })
 
 export default PriceStockWidget

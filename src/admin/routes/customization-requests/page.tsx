@@ -43,7 +43,7 @@ const STATUS_BADGE: Record<Status, { label: string; color: "orange" | "green" | 
 }
 
 /** Number the customer writes on their saree parcel (same as the website shows after sending) */
-const requestNumber = (id: string) => `BR-${id.slice(-6).toUpperCase()}`
+const requestNumber = (id: string) => `EZ-${id.slice(-6).toUpperCase()}`
 const garmentLabel = (g: string) => (g === "kurta" ? "Kurta" : "Shirt")
 const materialLabel = (r: CustomizationRequest) =>
   r.material === "Other material" && r.material_other ? `Other: ${r.material_other}` : r.material
@@ -67,7 +67,7 @@ const CustomizationRequestsPage = () => {
   const [openId, setOpenId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const queryKey = ["bhuvan-customization-requests", filter]
+  const queryKey = ["ecozynth-customization-requests", filter]
   const { data, isLoading } = useQuery({
     queryKey,
     queryFn: () =>
@@ -85,7 +85,7 @@ const CustomizationRequestsPage = () => {
     setSaving(true)
     try {
       await sdk.client.fetch(`/admin/customization-requests/${r.id}`, { method: "POST", body: { status } })
-      await queryClient.invalidateQueries({ queryKey: ["bhuvan-customization-requests"] })
+      await queryClient.invalidateQueries({ queryKey: ["ecozynth-customization-requests"] })
       toast.success(status === "accepted" ? "Request accepted" : status === "cancelled" ? "Request cancelled" : "Request reopened")
       if (filter && filter !== status) setOpenId(null)
     } catch (e) {

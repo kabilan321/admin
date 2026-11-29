@@ -10,7 +10,7 @@ import {
 import { soldOutCartItems } from "./stock"
 
 /**
- * Razorpay checkout for Bhuvan Reweaves.
+ * Razorpay checkout for Ecozynth.
  *
  * Flow: the website asks /store/razorpay/order for a Razorpay order, the
  * customer pays in Razorpay's popup, and /store/razorpay/verify (or the

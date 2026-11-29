@@ -1,12 +1,12 @@
 /**
- * Bhuvan Reweaves changes to the Medusa admin dashboard.
+ * Ecozynth changes to the Medusa admin dashboard.
  *
  * Only used while the admin is being built (`medusa build` / `medusa develop`):
  * medusa-config.js requires this file from inside `admin.vite`, so the
  * production server never loads it.
  *
- *  1. Tab title "Bhuvan Reweaves Admin" and light theme by default.
- *  2. Bhuvan Reweaves logo instead of the Medusa logo (login, reset, invite).
+ *  1. Tab title "Ecozynth Admin" and light theme by default.
+ *  2. Ecozynth logo instead of the Medusa logo (login, reset, invite).
  *  3. "Create product" form:
  *     - step 1: extra text fields (saved to the product's metadata in
  *       Supabase); Medusa's "product with variants" section removed.
@@ -32,7 +32,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const ADMIN_TITLE = "Bhuvan Reweaves Admin";
+const ADMIN_TITLE = "Ecozynth Admin";
 
 /** Product fields shared by the create form and the product page widget. */
 const SHORT_DESCRIPTION = ["short_description", "Short description"];
@@ -79,14 +79,19 @@ const brandingHead = `
       })();
     </script>`;
 
-// 2. Logo --------------------------------------------------------------------
+// 2. Logo and browser-tab icon -------------------------------------------------
+function pngDataUri(file) {
+  return `data:image/png;base64,${fs.readFileSync(path.join(__dirname, file)).toString("base64")}`;
+}
 let logoDataUri;
 function getLogoDataUri() {
-  if (!logoDataUri) {
-    const file = path.join(__dirname, "src/admin/assets/bhuvan-reweaves-logo.png");
-    logoDataUri = `data:image/png;base64,${fs.readFileSync(file).toString("base64")}`;
-  }
+  if (!logoDataUri) logoDataUri = pngDataUri("src/admin/assets/ecozynth-logo.png");
   return logoDataUri;
+}
+// Medusa's index.html has an empty placeholder icon; swap in the Ecozynth mark
+const PLACEHOLDER_FAVICON = /<link rel="icon" href="data:," data-placeholder-favicon\s*\/?>/;
+function faviconTag() {
+  return `<link rel="icon" type="image/png" href="${pngDataUri("src/admin/assets/ecozynth-icon.png")}" />`;
 }
 
 const AVATAR_BOX = "function AvatarBox({ checked }) {";
@@ -97,8 +102,8 @@ function patchLogo(code) {
     `function AvatarBox() {
   return jsx("img", {
     src: ${JSON.stringify(getLogoDataUri())},
-    alt: "Bhuvan Reweaves",
-    style: { width: 110, height: "auto", marginBottom: 20 }
+    alt: "Ecozynth",
+    style: { width: 200, maxWidth: "100%", height: "auto", marginBottom: 20 }
   });
 }
 function MedusaAvatarBox({ checked }) {`
@@ -123,32 +128,32 @@ const VARIANTS_SECTION =
 const ORGANIZE_SECTION = /jsx\d*\(ProductCreateOrganizationSection, \{ form \}\)/;
 
 const createFormHelpers = `
-// --- Bhuvan Reweaves: extra product fields (see admin-customizations.js) ---
-var BHUVAN_SHORT_DESCRIPTION = ${JSON.stringify(SHORT_DESCRIPTION)};
-var BHUVAN_DETAIL_FIELDS = ${JSON.stringify(DETAIL_FIELDS)};
-function BhuvanTextField({ form, name, label, multiline }) {
+// --- Ecozynth: extra product fields (see admin-customizations.js) ---
+var ECOZYNTH_SHORT_DESCRIPTION = ${JSON.stringify(SHORT_DESCRIPTION)};
+var ECOZYNTH_DETAIL_FIELDS = ${JSON.stringify(DETAIL_FIELDS)};
+function EcozynthTextField({ form, name, label, multiline }) {
   return jsx(Form.Field, {
     control: form.control,
-    name: "bhuvan_meta." + name,
+    name: "ecozynth_meta." + name,
     render: ({ field }) => jsxs(Form.Item, { children: [
       jsx(Form.Label, { children: label }),
       jsx(Form.Control, { children: jsx(multiline ? Textarea : Input, { ...field, value: field.value ?? "" }) })
     ] })
   });
 }
-function BhuvanShortDescription({ form }) {
-  return jsx(BhuvanTextField, { form, name: BHUVAN_SHORT_DESCRIPTION[0], label: BHUVAN_SHORT_DESCRIPTION[1], multiline: true });
+function EcozynthShortDescription({ form }) {
+  return jsx(EcozynthTextField, { form, name: ECOZYNTH_SHORT_DESCRIPTION[0], label: ECOZYNTH_SHORT_DESCRIPTION[1], multiline: true });
 }
-function BhuvanDetailFields({ form }) {
+function EcozynthDetailFields({ form }) {
   return jsx("div", {
     className: "grid grid-cols-1 gap-4 md:grid-cols-2",
-    children: BHUVAN_DETAIL_FIELDS.map(([name, label]) => jsx(BhuvanTextField, { form, name, label }, name))
+    children: ECOZYNTH_DETAIL_FIELDS.map(([name, label]) => jsx(EcozynthTextField, { form, name, label }, name))
   });
 }
 // Step 2 hides Shipping profile and Sales channels. Sales channels already
 // default to the store's default channel; give the shipping profile the
 // store's default too, otherwise the product could not be shipped.
-function BhuvanShippingProfileDefault({ form }) {
+function EcozynthShippingProfileDefault({ form }) {
   useEffect(() => {
     if (form.getValues("shipping_profile_id")) return;
     let cancelled = false;
@@ -161,21 +166,21 @@ function BhuvanShippingProfileDefault({ form }) {
   }, [form]);
   return null;
 }
-var BHUVAN_SIZES = ${JSON.stringify(SIZES)};
-var BHUVAN_CURRENCY = ${JSON.stringify(CURRENCY)};
-function bhuvanSetPrice(variant, price) {
+var ECOZYNTH_SIZES = ${JSON.stringify(SIZES)};
+var ECOZYNTH_CURRENCY = ${JSON.stringify(CURRENCY)};
+function ecozynthSetPrice(variant, price) {
   const prices = { ...(variant.prices || {}) };
-  if (price === "" || price === undefined || price === null) delete prices[BHUVAN_CURRENCY];
-  else prices[BHUVAN_CURRENCY] = price;
+  if (price === "" || price === undefined || price === null) delete prices[ECOZYNTH_CURRENCY];
+  else prices[ECOZYNTH_CURRENCY] = price;
   return { ...variant, prices };
 }
 // Turn the ticked sizes into Medusa's "Size" option with one variant per size.
 // No sizes ticked = Medusa's normal single default variant.
 // priceForAll: set this price on every size; otherwise only on newly added sizes,
 // so prices changed per size on the last step are kept.
-function bhuvanApplySizes(form, sizes, price, priceForAll) {
+function ecozynthApplySizes(form, sizes, price, priceForAll) {
   const previous = form.getValues("variants") || [];
-  const priced = (variant, isNew) => (priceForAll || isNew ? bhuvanSetPrice(variant, price) : variant);
+  const priced = (variant, isNew) => (priceForAll || isNew ? ecozynthSetPrice(variant, price) : variant);
   if (!sizes.length) {
     const old = previous.find((v) => v.is_default);
     form.setValue("enable_variants", false);
@@ -206,21 +211,21 @@ function bhuvanApplySizes(form, sizes, price, priceForAll) {
     }, !old);
   })));
 }
-function BhuvanOrganizeSection({ form }) {
+function EcozynthOrganizeSection({ form }) {
   const enabled = useWatch({ control: form.control, name: "enable_variants" });
   const options = useWatch({ control: form.control, name: "options" }) || [];
-  const price = useWatch({ control: form.control, name: "bhuvan_price" }) ?? "";
+  const price = useWatch({ control: form.control, name: "ecozynth_price" }) ?? "";
   const sizeOption = enabled ? options.find((o) => o.title === "Size") : null;
   const selected = sizeOption ? sizeOption.values : [];
-  const toggleSize = (size, checked) => bhuvanApplySizes(
+  const toggleSize = (size, checked) => ecozynthApplySizes(
     form,
-    BHUVAN_SIZES.filter((s) => (s === size ? checked : selected.includes(s))),
+    ECOZYNTH_SIZES.filter((s) => (s === size ? checked : selected.includes(s))),
     price,
     false
   );
   const changePrice = (value) => {
-    form.setValue("bhuvan_price", value);
-    bhuvanApplySizes(form, selected, value, true);
+    form.setValue("ecozynth_price", value);
+    ecozynthApplySizes(form, selected, value, true);
   };
   const hint = (text) => jsx("span", { className: "txt-small text-ui-fg-subtle", children: text });
   return jsxs("div", { className: "flex flex-col gap-y-8", children: [
@@ -240,7 +245,7 @@ function BhuvanOrganizeSection({ form }) {
         role: "group",
         "aria-label": "Sizes",
         style: { display: "flex", flexWrap: "wrap", gap: 10 },
-        children: BHUVAN_SIZES.map((size) => {
+        children: ECOZYNTH_SIZES.map((size) => {
           const on = selected.includes(size);
           return jsx(Button, {
             type: "button",
@@ -260,9 +265,9 @@ function BhuvanOrganizeSection({ form }) {
       )
     ] }),
     jsxs("div", { className: "flex flex-col gap-y-2", children: [
-      jsx(Label, { htmlFor: "bhuvan-price", size: "small", weight: "plus", children: "Price (INR)" }),
+      jsx(Label, { htmlFor: "ecozynth-price", size: "small", weight: "plus", children: "Price (INR)" }),
       jsx(Input, {
-        id: "bhuvan-price",
+        id: "ecozynth-price",
         type: "number",
         min: 0,
         step: "any",
@@ -274,10 +279,10 @@ function BhuvanOrganizeSection({ form }) {
     ] })
   ] });
 }
-function bhuvanWithMetadata(form, normalize) {
+function ecozynthWithMetadata(form, normalize) {
   return (values) => {
     let product = normalize(values);
-    const typed = form.getValues("bhuvan_meta") || {};
+    const typed = form.getValues("ecozynth_meta") || {};
     const metadata = {};
     for (const key of Object.keys(typed)) {
       const value = typeof typed[key] === "string" ? typed[key].trim() : "";
@@ -289,15 +294,15 @@ function bhuvanWithMetadata(form, normalize) {
     // the backend sets the numbers once the product exists
     // (src/workflows/hooks/product-stock.ts). Empty = not tracked.
     const stock = (form.getValues("variants") || [])
-      .filter((v) => v.should_create && v.bhuvan_stock !== undefined && v.bhuvan_stock !== null && v.bhuvan_stock !== "")
-      .map((v) => ({ title: v.title, quantity: Math.floor(Number(v.bhuvan_stock)) }))
+      .filter((v) => v.should_create && v.ecozynth_stock !== undefined && v.ecozynth_stock !== null && v.ecozynth_stock !== "")
+      .map((v) => ({ title: v.title, quantity: Math.floor(Number(v.ecozynth_stock)) }))
       .filter((s) => Number.isFinite(s.quantity) && s.quantity >= 0);
     if (stock.length) {
       const titles = new Set(stock.map((s) => s.title));
       product = {
         ...product,
         variants: (product.variants || []).map((v) => (titles.has(v.title) ? { ...v, manage_inventory: true } : v)),
-        additional_data: { ...(product.additional_data || {}), bhuvan_stock: stock }
+        additional_data: { ...(product.additional_data || {}), ecozynth_stock: stock }
       };
     }
     return product;
@@ -312,14 +317,14 @@ function patchCreateForm(code) {
   }
   return (
     code
-      .replace(DESCRIPTION_FIELD, "jsx(BhuvanShortDescription, { form })")
+      .replace(DESCRIPTION_FIELD, "jsx(EcozynthShortDescription, { form })")
       .replace(
         GENERAL_SECTION_END,
-        `),\n    jsx(BhuvanDetailFields, { form }),\n    jsx(BhuvanShippingProfileDefault, { form })\n  ] });\n};$1`
+        `),\n    jsx(EcozynthDetailFields, { form }),\n    jsx(EcozynthShippingProfileDefault, { form })\n  ] });\n};$1`
       )
-      .replace(NORMALIZE_CALL, `bhuvanWithMetadata(form, normalizeProductFormValues)({$1`)
+      .replace(NORMALIZE_CALL, `ecozynthWithMetadata(form, normalizeProductFormValues)({$1`)
       .replace(VARIANTS_SECTION, "null")
-      .replace(ORGANIZE_SECTION, "jsx(BhuvanOrganizeSection, { form })") +
+      .replace(ORGANIZE_SECTION, "jsx(EcozynthOrganizeSection, { form })") +
     createFormHelpers
   );
 }
@@ -345,8 +350,8 @@ const VARIANTS_GRID_REGION_PRICES = /(\.\.\.createDataGridPriceColumns\(\{\s*cur
 // don't have one yet (each size can still be changed on its own)
 const VARIANTS_GRID_COMPONENT = /(var ProductCreateVariantsForm = \(\{[^)]*\}\) => \{)/;
 const variantsGridHelpers = `
-// --- Bhuvan Reweaves: price auto-fill in the variants grid (see admin-customizations.js) ---
-function bhuvanUsePriceAutofill(form) {
+// --- Ecozynth: price auto-fill in the variants grid (see admin-customizations.js) ---
+function ecozynthUsePriceAutofill(form) {
   const variants = useWatch({ control: form.control, name: "variants" }) || [];
   useEffect(() => {
     const empty = (p) => p === undefined || p === null || p === "";
@@ -367,10 +372,10 @@ function patchVariantsGrid(code) {
   const helper = `columnHelper${block[1]}`;
   const jsxFn = title[1];
   const stockColumn = `${helper}.column({
-        id: "bhuvan_stock",
+        id: "ecozynth_stock",
         name: "In stock",
         header: "In stock",
-        field: (context) => \`variants.\${context.row.original.originalIndex}.bhuvan_stock\`,
+        field: (context) => \`variants.\${context.row.original.originalIndex}.ecozynth_stock\`,
         type: "number",
         cell: (context) => {
           return ${jsxFn}(DataGrid.NumberCell, { context, min: 0, placeholder: "Not tracked" });
@@ -381,7 +386,7 @@ function patchVariantsGrid(code) {
     code
       .replace(VARIANTS_GRID_COLUMNS, `${title[0]}\n      ${stockColumn}`)
       .replace(VARIANTS_GRID_REGION_PRICES, "$1regions: [],")
-      .replace(VARIANTS_GRID_COMPONENT, "$1\n  bhuvanUsePriceAutofill(form);") + variantsGridHelpers
+      .replace(VARIANTS_GRID_COMPONENT, "$1\n  ecozynthUsePriceAutofill(form);") + variantsGridHelpers
   );
 }
 
@@ -500,16 +505,19 @@ function patchDashboardFile(code) {
       out = next;
       changed = true;
     } else {
-      console.warn(`[bhuvan-admin] Could not apply "${p.name}" patch; Medusa's dashboard source has changed.`);
+      console.warn(`[ecozynth-admin] Could not apply "${p.name}" patch; Medusa's dashboard source has changed.`);
     }
   }
   return changed ? out : null;
 }
 
 const vitePlugin = {
-  name: "bhuvan-admin-customizations",
+  name: "ecozynth-admin-customizations",
   transformIndexHtml(html) {
-    return html.replace(/<head>/i, `<head>${brandingHead}`);
+    const withIcon = PLACEHOLDER_FAVICON.test(html)
+      ? html.replace(PLACEHOLDER_FAVICON, faviconTag())
+      : html.replace(/<head>/i, `<head>${faviconTag()}`);
+    return withIcon.replace(/<head>/i, `<head>${brandingHead}`);
   },
   // Production build (medusa build)
   transform(code, id) {
@@ -521,7 +529,7 @@ const vitePlugin = {
 // Development server: Vite pre-bundles the dashboard with esbuild, which
 // skips the transform above, so apply the same patches there.
 const esbuildPlugin = {
-  name: "bhuvan-admin-customizations",
+  name: "ecozynth-admin-customizations",
   setup(build) {
     build.onLoad({ filter: DASHBOARD_FILE }, async (args) => {
       const code = await fs.promises.readFile(args.path, "utf8");

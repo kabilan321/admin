@@ -86,8 +86,8 @@ export function parseCustomization(body: any): { data?: CustomizationInput; erro
   }
 }
 
-/** Request number customers write on their saree parcel, e.g. "BR-K7Q2ZD" (same as the website shows) */
-export const requestNumber = (id: string) => `BR-${id.slice(-6).toUpperCase()}`
+/** Request number customers write on their saree parcel, e.g. "EZ-K7Q2ZD" (same as the website shows) */
+export const requestNumber = (id: string) => `EZ-${id.slice(-6).toUpperCase()}`
 
 /**
  * Very small in-memory limit per visitor (IP), so the public form can't be

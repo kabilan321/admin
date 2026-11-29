@@ -12,7 +12,7 @@ export default async function seed({ container }: ExecArgs) {
   const regionModule: IRegionModuleService = container.resolve(Modules.REGION);
   const salesChannelModule: ISalesChannelModuleService = container.resolve(Modules.SALES_CHANNEL);
 
-  console.log("Seeding Bhuvan Reweaves data...");
+  console.log("Seeding Ecozynth data...");
 
   // Create sales channel if not exists
   const existingChannels = await salesChannelModule.listSalesChannels({ name: "Online Store" });

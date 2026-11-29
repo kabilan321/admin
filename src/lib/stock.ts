@@ -18,7 +18,7 @@ import {
  * placed, so the number goes down by itself. null = stock is not tracked
  * (the variant never sells out).
  *
- * The store has one stock location ("Bhuvan Reweaves Studio"), linked to the
+ * The store has one stock location ("Ecozynth Warehouse"), linked to the
  * website's sales channel; all stock is kept there.
  */
 

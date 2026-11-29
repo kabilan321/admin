@@ -16,7 +16,7 @@ import { useState } from "react"
 import { sdk } from "../lib/sdk"
 
 /**
- * Extra product information for Bhuvan Reweaves.
+ * Extra product information for Ecozynth.
  *
  * Everything here is saved in the product's metadata (stored in the Supabase
  * "product" table), which the website reads, e.g. metadata.fabric. Medusa's
@@ -105,7 +105,7 @@ const ProductDetailsWidget = ({ data: product }: DetailWidgetProps<AdminProduct>
 
   const input = (f: Field) => {
     const props = {
-      id: `bhuvan-${f.key}`,
+      id: `ecozynth-${f.key}`,
       value: form[f.key],
       onChange: (e: { target: { value: string } }) =>
         setForm((prev) => ({ ...prev, [f.key]: e.target.value })),
@@ -161,7 +161,7 @@ const ProductDetailsWidget = ({ data: product }: DetailWidgetProps<AdminProduct>
 
 export const config = defineWidgetConfig({
   zone: "product.details",
-  id: "bhuvan:product-details",
+  id: "ecozynth:product-details",
 })
 
 export default ProductDetailsWidget

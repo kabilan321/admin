@@ -4,9 +4,9 @@ import { getPriceStock, hasSizes, saveSizes, setPrices, setStock } from "../../.
 /**
  * Admin "Price & Stock" box on the product page: sizes, price and stock in one place.
  *
- * GET  /admin/bhuvan/products/:id/price-stock
+ * GET  /admin/ecozynth/products/:id/price-stock
  *   → { has_sizes, variants: [{ id, title, price, stock }] }   (stock null = not tracked)
- * POST /admin/bhuvan/products/:id/price-stock
+ * POST /admin/ecozynth/products/:id/price-stock
  *   { variants: [{ id?, title, price, stock }] }  the full list of sizes:
  *   rows without id are new sizes, missing sizes are removed, changed titles renamed.
  *

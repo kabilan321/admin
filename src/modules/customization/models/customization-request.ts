@@ -2,7 +2,7 @@ import { model } from "@medusajs/framework/utils"
 
 /**
  * A "Customize Your Own Saree" request from the website
- * (bhuvanreweaves.com/customization). Listed in the admin under
+ * (the website's customization form). Listed in the admin under
  * Products → Customization requests, where it is accepted or cancelled.
  */
 const CustomizationRequest = model.define("customization_request", {

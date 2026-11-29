@@ -15,7 +15,7 @@ export default defineMiddlewares({
       matcher: "/admin/products",
       method: ["POST"],
       additionalDataValidator: {
-        bhuvan_stock: z
+        ecozynth_stock: z
           .array(z.object({ title: z.string(), quantity: z.number().int().min(0) }))
           .optional(),
       },
