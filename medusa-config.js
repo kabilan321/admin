@@ -60,6 +60,31 @@ module.exports = defineConfig({
     // starts start.js from the project root, and a relative "./src/..." then
     // finds the TypeScript source instead of the compiled module (503).
     {
+      // Leads (website forms, chat, WhatsApp) and chat sessions
+      resolve: require("path").join(__dirname, "src", "modules", "lead"),
+    },
+    // Emails (new lead alerts) through SendGrid, only when it is set up.
+    ...(process.env.SENDGRID_API_KEY
+      ? [
+          {
+            resolve: "@medusajs/medusa/notification",
+            options: {
+              providers: [
+                {
+                  resolve: "@medusajs/notification-sendgrid",
+                  id: "sendgrid",
+                  options: {
+                    channels: ["email"],
+                    api_key: process.env.SENDGRID_API_KEY,
+                    from: process.env.SENDGRID_FROM,
+                  },
+                },
+              ],
+            },
+          },
+        ]
+      : []),
+    {
       resolve: "@medusajs/medusa/fulfillment",
       options: {
         providers: [

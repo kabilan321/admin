@@ -461,6 +461,16 @@ const SIDEBAR_ITEMS = [
     to: "/custom-fields",
     path: "M2.5 3.5h10M2.5 7.5h10M2.5 11.5h6",
   },
+  {
+    label: "Leads",
+    to: "/leads",
+    path: "M5.5 6.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5ZM1.5 13c0-2.2 1.8-4 4-4s4 1.8 4 4M10 2.5a2.25 2.25 0 0 1 0 4.25M11.5 9.25c1.2.5 2 1.95 2 3.75",
+  },
+  {
+    label: "Chatbot",
+    to: "/chatbot",
+    path: "M2 3.5A1.5 1.5 0 0 1 3.5 2h8A1.5 1.5 0 0 1 13 3.5v5.5a1.5 1.5 0 0 1-1.5 1.5H6.5L3.5 13v-2.5A1.5 1.5 0 0 1 2 9V3.5ZM5.5 6.25h.01M7.5 6.25h.01M9.5 6.25h.01",
+  },
 ];
 
 function patchSidebar(code) {

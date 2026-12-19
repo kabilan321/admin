@@ -8,7 +8,9 @@
     "dev": "node_modules/.bin/medusa develop",
     "seed": "node_modules/.bin/medusa exec ./src/scripts/seed.ts",
     "db:migrate": "node_modules/.bin/medusa db:migrate",
-    "db:generate": "node_modules/.bin/medusa db:generate"
+    "db:generate": "node_modules/.bin/medusa db:generate",
+    "test": "jest",
+    "seed:test-products": "node_modules/.bin/medusa exec ./src/scripts/seed-test-products.ts"
   },
   "dependencies": {
     "@medusajs/admin-sdk": "2.22.7",
