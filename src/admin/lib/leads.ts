@@ -1,4 +1,4 @@
-/** Shared types and labels for the admin Leads and Chatbot pages. */
+/** Shared types and labels for the admin Leads page. */
 
 export const LEAD_STATUSES = ["new", "contacted", "survey_booked", "quoted", "won", "lost", "spam"] as const
 export type LeadStatus = (typeof LEAD_STATUSES)[number]
@@ -144,3 +144,22 @@ export function whatsappLink(lead: Lead) {
 }
 
 export const errorMessage = (e: unknown) => (e instanceof Error && e.message ? e.message : "Something went wrong")
+
+/** HTTP status of a failed admin request (the SDK's FetchError carries it). */
+const errorStatus = (error: unknown): number | undefined =>
+  typeof error === "object" && error !== null && "status" in error && typeof error.status === "number" ? error.status : undefined
+
+/** True when the request failed because the login session has expired. */
+export const isAuthError = (error: unknown) => {
+  const status = errorStatus(error)
+  return status === 401 || status === 403
+}
+
+/**
+ * Shared react-query settings for the lead numbers and list: retry short network or
+ * database hiccups a few times before showing an error, but never retry a logged-out request.
+ */
+export const leadQueryRetry = {
+  retry: (failureCount: number, error: unknown) => !isAuthError(error) && failureCount < 3,
+  retryDelay: (attempt: number) => Math.min(1000 * 2 ** attempt, 8000),
+} as const

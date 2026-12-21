@@ -151,7 +151,7 @@ export function newState(context: ChatContext): ChatState {
 /** A new conversation. Non-menu entries get a short hello first. */
 export async function startChat(context: ChatContext, env: EngineEnv): Promise<{ state: ChatState; turn: ChatTurn }> {
   const state = newState(context)
-  const hello = state.flow === "menu" ? [] : [text(`Hi! I'm ${env.settings.bot_name} 👋`)]
+  const hello = state.flow === "menu" ? [] : [text(`Hi! I'm ${env.settings.bot_name}.`)]
   return { state, turn: await present(state, env, hello) }
 }
 

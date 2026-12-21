@@ -1,13 +1,11 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import { z } from "@medusajs/framework/zod"
 import { DEFAULT_SOLAR_SETTINGS, type SolarSettings } from "./solar-calculator"
 
 /**
- * Chatbot settings, edited on the admin "Chatbot" page and stored as JSON in
- * the store's metadata (same pattern as ecozynth_custom_fields).
+ * Chatbot settings: bot name, hours, FAQs, solar calculator values and the
+ * water-product map. Fixed in code (DEFAULT_CHATBOT_SETTINGS); edit and redeploy.
  */
-export const CHATBOT_METADATA_KEY = "ecozynth_chatbot_settings"
 
 export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const
 export type Weekday = (typeof WEEKDAYS)[number]
@@ -118,7 +116,7 @@ export const DEFAULT_CHATBOT_SETTINGS: ChatbotSettings = {
     {
       id: "emi",
       question: "Can I pay in EMI?",
-      answer: "Yes. Zero-cost EMI is available on many cards, or you can pay 20% upfront and the rest in easy EMIs. Terms and conditions apply.",
+      answer: "Yes. Easy EMI options are available. Ask us and our solar advisor will share the options for your system.",
       keywords: ["emi", "loan", "instalment", "installment", "finance", "monthly payment"],
       division: "both",
     },
@@ -140,53 +138,20 @@ export const DEFAULT_CHATBOT_SETTINGS: ChatbotSettings = {
   solar: { ...DEFAULT_SOLAR_SETTINGS },
   notify_emails: [],
   aqua_map: [
-    { problem: "scaling", where: "whole_house", category_handles: ["automatic-water-softener"] },
+    { problem: "scaling", where: "whole_house", category_handles: ["automatic-water-softener", "independent-house-water-conditioner"] },
     { problem: "scaling", where: "appliances", category_handles: ["automatic-water-softener"] },
-    { problem: "any", where: "whole_house", category_handles: ["automatic-water-softener"] },
+    { problem: "any", where: "whole_house", category_handles: ["independent-house-water-conditioner", "automatic-water-softener"] },
+    { problem: "any", where: "shower", category_handles: ["shower-head-filter"] },
+    { problem: "any", where: "kitchen", category_handles: ["tap-filter"] },
+    { problem: "any", where: "appliances", category_handles: ["automatic-water-softener"] },
   ],
 }
 
-/** Saved settings on top of the defaults (new settings keys get their default). */
-export function mergeWithDefaults(raw: unknown): ChatbotSettings {
-  const saved = raw && typeof raw === "object" ? (raw as Partial<ChatbotSettings>) : {}
-  const merged = {
-    ...DEFAULT_CHATBOT_SETTINGS,
-    ...saved,
-    office_hours: { ...DEFAULT_CHATBOT_SETTINGS.office_hours, ...(saved.office_hours ?? {}) },
-    proactive: { ...DEFAULT_CHATBOT_SETTINGS.proactive, ...(saved.proactive ?? {}) },
-    solar: { ...DEFAULT_CHATBOT_SETTINGS.solar, ...(saved.solar ?? {}) },
-  }
-  const parsed = ChatbotSettingsSchema.safeParse(merged)
-  return parsed.success ? parsed.data : DEFAULT_CHATBOT_SETTINGS
-}
-
-let cache: { at: number; value: ChatbotSettings } | null = null
-const CACHE_MS = 30_000
-
-export async function getChatbotSettings(container: MedusaContainer, fresh = false): Promise<ChatbotSettings> {
-  if (!fresh && cache && Date.now() - cache.at < CACHE_MS) return cache.value
-  const storeModule = container.resolve(Modules.STORE)
-  const [store] = await storeModule.listStores({}, { select: ["id", "metadata"] })
-  let raw: unknown = store?.metadata?.[CHATBOT_METADATA_KEY]
-  if (typeof raw === "string") {
-    try {
-      raw = JSON.parse(raw)
-    } catch {
-      raw = null
-    }
-  }
-  const value = mergeWithDefaults(raw)
-  cache = { at: Date.now(), value }
-  return value
-}
-
-export async function saveChatbotSettings(container: MedusaContainer, input: ChatbotSettings): Promise<ChatbotSettings> {
-  const storeModule = container.resolve(Modules.STORE)
-  const [store] = await storeModule.listStores({}, { select: ["id", "metadata"] })
-  if (!store) throw new Error("No store found.")
-  await storeModule.updateStores(store.id, {
-    metadata: { ...(store.metadata ?? {}), [CHATBOT_METADATA_KEY]: JSON.stringify(input) },
-  })
-  cache = { at: Date.now(), value: input }
-  return input
+/**
+ * The chat settings are fixed in code (DEFAULT_CHATBOT_SETTINGS above); there is
+ * no settings page in the admin. Change the values above and redeploy.
+ * `container` is kept so callers don't change if settings move to the database later.
+ */
+export async function getChatbotSettings(_container?: MedusaContainer): Promise<ChatbotSettings> {
+  return DEFAULT_CHATBOT_SETTINGS
 }

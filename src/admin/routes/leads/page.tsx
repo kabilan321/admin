@@ -2,7 +2,7 @@ import { ArrowDownTray, Plus } from "@medusajs/icons"
 import { Badge, Button, Checkbox, Container, Drawer, Heading, Input, Label, Select, Table, Tabs, Text, Textarea, toast } from "@medusajs/ui"
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { useSearchParams } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { LeadDrawer, StatusBadgeFor, TemperatureBadge } from "../../components/lead-drawer"
 import { sdk } from "../../lib/sdk"
 import {
@@ -23,6 +23,8 @@ import {
   isOverdue,
   leadStatsKey,
   leadsKey,
+  isAuthError,
+  leadQueryRetry,
 } from "../../lib/leads"
 
 /**
@@ -208,13 +210,19 @@ const LeadsPage = () => {
   }
   const query = Object.fromEntries(Object.entries(filters).filter(([, v]) => v))
 
-  const stats = useQuery({ queryKey: leadStatsKey, queryFn: () => sdk.client.fetch<LeadStats>("/admin/ecozynth/leads/stats"), refetchInterval: 60_000 })
+  const stats = useQuery({
+    queryKey: leadStatsKey,
+    queryFn: () => sdk.client.fetch<LeadStats>("/admin/ecozynth/leads/stats"),
+    refetchInterval: 60_000,
+    ...leadQueryRetry,
+  })
   const list = useQuery({
     queryKey: [...leadsKey, query, page],
     queryFn: () =>
       sdk.client.fetch<{ leads: Lead[]; count: number }>("/admin/ecozynth/leads", { query: { ...query, limit: PAGE_SIZE, offset: page * PAGE_SIZE } }),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
+    ...leadQueryRetry,
   })
 
   const s = stats.data
@@ -247,9 +255,17 @@ const LeadsPage = () => {
       </div>
 
       <div className="grid grid-cols-2 gap-3 px-6 py-4 md:grid-cols-5">
-        {stats.isError ? (
+        {stats.isError && !s && !stats.isFetching ? (
           <Text size="small" className="text-ui-fg-error col-span-full">
-            Could not load the numbers. <button className="underline" onClick={() => stats.refetch()}>Try again</button>
+            {isAuthError(stats.error) ? (
+              <>
+                Your login has expired. <Link className="underline" to="/login">Log in again</Link>
+              </>
+            ) : (
+              <>
+                Could not load the numbers. <button className="underline" onClick={() => stats.refetch()}>Try again</button>
+              </>
+            )}
           </Text>
         ) : (
           <>
@@ -318,12 +334,23 @@ const LeadsPage = () => {
       </div>
 
       <div className="overflow-x-auto">
-        {list.isError ? (
+        {list.isError && !list.data && !list.isFetching ? (
           <div className="space-y-2 px-6 py-8 text-center">
-            <Text className="text-ui-fg-error">Could not load the leads.</Text>
-            <Button size="small" variant="secondary" onClick={() => list.refetch()}>
-              Try again
-            </Button>
+            {isAuthError(list.error) ? (
+              <>
+                <Text className="text-ui-fg-error">Your login has expired.</Text>
+                <Button size="small" variant="secondary" asChild>
+                  <Link to="/login">Log in again</Link>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Text className="text-ui-fg-error">Could not load the leads.</Text>
+                <Button size="small" variant="secondary" onClick={() => list.refetch()}>
+                  Try again
+                </Button>
+              </>
+            )}
           </div>
         ) : list.isLoading ? (
           <Text className="text-ui-fg-subtle px-6 py-8 text-center">Loading leads…</Text>

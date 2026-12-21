@@ -6,6 +6,9 @@ import { hoursSummary, isOpenNow, nextOpening } from "./hours"
 import { dateInput } from "./inputs"
 import type { BotMessage, ChatInput, ChatOption, ChatProduct, Flow, LeadPlan, LeadSync, Step, StepCtx } from "./types"
 
+/** Callback promise shown after every chat request. Keep in step with CALLBACK_TIME on the website. */
+export const CALLBACK_TIME = "within 24 hours"
+
 /**
  * All chat conversations, as data. The same flows run on the website chat
  * and on WhatsApp. Question wording lives here.
@@ -122,7 +125,7 @@ const summaryStep = (title: string): Step => ({
     },
     text("Is everything correct?"),
   ],
-  input: options([opt("confirm", "✅ Yes, send it", ["yes", "correct", "confirm", "send"]), opt("__back", "✏️ Change something"), opt("__restart", "Start over")]),
+  input: options([opt("confirm", "Yes, send it", ["yes", "correct", "confirm", "send"]), opt("__back", "Change something"), opt("__restart", "Start over")]),
   next: "done",
 })
 
@@ -148,14 +151,14 @@ const firstDay = (c: StepCtx) => c.state.answers.date?.label
 /* ------------------------------------------------------------------ */
 
 export const MENU_OPTIONS: ChatOption[] = [
-  opt("solar_home", "☀️ Solar for my home", ["solar", "home", "house", "rooftop", "panel", "bill", "subsidy"]),
-  opt("solar_business", "🏭 Solar for business", ["business", "factory", "office", "commercial", "shop", "school"]),
-  opt("water", "💧 Water problem", ["water", "hard", "softener", "filter", "scaling", "hair"]),
-  opt("water_test", "🧪 Free water test", ["test", "tds", "testing"]),
-  opt("service", "🛠️ Service / complaint", ["service", "repair", "complaint", "amc", "cartridge", "not working"]),
-  opt("dealer", "🤝 Dealer / bulk order", ["dealer", "bulk", "distributor", "b2b", "wholesale"]),
-  opt("faq", "❓ Quick questions", ["question", "faq", "how", "what", "emi", "warranty"]),
-  opt("__human", "👤 Talk to a person", ["person", "human", "agent", "call", "talk", "executive"]),
+  opt("solar_home", "Solar for my home", ["solar", "home", "house", "rooftop", "panel", "bill", "subsidy"]),
+  opt("solar_business", "Solar for business", ["business", "factory", "office", "commercial", "shop", "school"]),
+  opt("water", "Water problem", ["water", "hard", "softener", "filter", "scaling", "hair"]),
+  opt("water_test", "Free water test", ["test", "tds", "testing"]),
+  opt("service", "Service / complaint", ["service", "repair", "complaint", "amc", "cartridge", "not working"]),
+  opt("dealer", "Dealer / bulk order", ["dealer", "bulk", "distributor", "b2b", "wholesale"]),
+  opt("faq", "Quick questions", ["question", "faq", "how", "what", "emi", "warranty"]),
+  opt("__human", "Talk to a person", ["person", "human", "agent", "call", "talk", "executive"]),
 ]
 
 const menu: Flow = {
@@ -239,7 +242,7 @@ const solarHome: Flow = {
   lead: (c) => ({ type: a(c, "survey") === "yes" ? "site_survey" : "solar_quote", division: "solar" }),
   progress: ["bill", "roof_type", "owns_home", "location", "survey", "name", "phone", "date", "slot", "consent", "summary"],
   steps: [
-    billStep("Let's see how much solar can save you ☀️ What's your average monthly electricity bill?", homeBillOptions, "roof_type"),
+    billStep("Let's see how much solar can save you. What's your average monthly electricity bill?", homeBillOptions, "roof_type"),
     billAmountStep("roof_type", 1_000_000),
     {
       id: "roof_type",
@@ -288,8 +291,8 @@ const solarHome: Flow = {
     summaryStep("Your solar request"),
     doneStep((c) =>
       a(c, "survey") === "yes"
-        ? [`We'll call you within 1 working day to confirm the visit on ${firstDay(c)}.`, "Our engineer checks your roof, shade and wiring (about 45 minutes).", "You get the exact design and price, with subsidy help."]
-        : ["Our solar expert will call you within 1 working day.", "Keep a recent electricity bill handy.", "We'll explain the system, subsidy and EMI options."],
+        ? [`We'll call you ${CALLBACK_TIME} to confirm the visit on ${firstDay(c)}.`, "Our engineer checks your roof, shade and wiring (about 45 minutes).", "You get the exact design and price, with subsidy help."]
+        : [`Our solar expert will call you ${CALLBACK_TIME}.`, "Keep a recent electricity bill handy.", "We'll explain the system, subsidy and EMI options."],
     ),
   ],
 }
@@ -332,7 +335,7 @@ const solarBusiness: Flow = {
     phoneStep("consent", () => "Our commercial solar team will call you."),
     consentStep("summary"),
     summaryStep("Your business solar request"),
-    doneStep(() => ["Our commercial solar team will call you within 1 working day.", "Keep the last 3–6 months' electricity bills ready.", "We'll plan a site visit and share a proposal with savings and payback."]),
+    doneStep(() => [`Our commercial solar team will call you ${CALLBACK_TIME}.`, "Keep the last 3–6 months' electricity bills ready.", "We'll plan a site visit and share a proposal with savings and payback."]),
   ],
 }
 
@@ -367,7 +370,7 @@ const water: Flow = {
     {
       id: "source",
       label: "Water source",
-      say: () => [text("Let's find the right fix for your water 💧 Where does your water come from?")],
+      say: () => [text("Let's find the right fix for your water. Where does your water come from?")],
       input: options([opt("borewell", "Borewell", ["bore", "borewell", "well"]), opt("municipal", "Municipal / BWSSB", ["municipal", "corporation", "bwssb", "cauvery", "tap"]), opt("tanker", "Tanker", ["tanker"]), opt("mixed", "Mixed / not sure", ["mixed", "both", "not sure"])]),
       next: "problems",
     },
@@ -423,7 +426,7 @@ const water: Flow = {
     doneStep((c) =>
       a(c, "next_action") === "test"
         ? [`We'll call you to confirm the water test on ${firstDay(c)}.`, "Our expert tests hardness, TDS and iron at your home.", "You get a simple report and the right solution."]
-        : ["Our water expert will call you within 1 working day.", "We'll suggest the right product for your problem."],
+        : [`Our water expert will call you ${CALLBACK_TIME}.`, "We'll suggest the right product for your problem."],
     ),
   ],
 }
@@ -438,7 +441,7 @@ const waterTest: Flow = {
   lead: () => ({ type: "water_test", division: "aqua" }),
   progress: ["pincode", "city", "source", "date", "slot", "name", "phone", "consent", "summary"],
   steps: [
-    pincodeStep("city", "Our free water test checks hardness, TDS and iron at your home 🧪 What's your pincode?"),
+    pincodeStep("city", "Our free water test checks hardness, TDS and iron at your home. What's your pincode?"),
     {
       id: "city",
       label: "Area / city",
@@ -541,7 +544,7 @@ const service: Flow = {
     pincodeStep("consent"),
     consentStep("summary"),
     summaryStep("Your service request"),
-    doneStep(() => ["Our service team will call you within 1 working day.", "Keep the product and invoice handy if you can.", "Quote your reference when we call."]),
+    doneStep(() => [`Our service team will call you ${CALLBACK_TIME}.`, "Keep the product and invoice handy if you can.", "Quote your reference when we call."]),
   ],
 }
 
@@ -590,7 +593,7 @@ const dealer: Flow = {
     phoneStep("consent", () => "Our sales team will call you."),
     consentStep("summary"),
     summaryStep("Your enquiry"),
-    doneStep(() => ["Our sales team will call you within 2 working days.", "We'll share pricing, terms and next steps."]),
+    doneStep(() => [`Our sales team will call you ${CALLBACK_TIME}.`, "We'll share pricing, terms and next steps."]),
   ],
 }
 
@@ -676,7 +679,7 @@ const human: Flow = {
           },
         ]
       },
-      input: options([opt("callback", "📞 Call me back", ["call me", "callback", "number", "leave"]), opt("__menu", "Main menu")]),
+      input: options([opt("callback", "Call me back", ["call me", "callback", "number", "leave"]), opt("__menu", "Main menu")]),
       next: "name",
     },
     nameStep("phone"),
@@ -733,7 +736,7 @@ const product: Flow = {
     pincodeStep("consent"),
     consentStep("summary"),
     summaryStep("Your product enquiry"),
-    doneStep(() => ["Our team will call you within 1 working day with the price and details."]),
+    doneStep(() => [`Our team will call you ${CALLBACK_TIME} with the price and details.`]),
   ],
 }
 

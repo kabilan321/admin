@@ -1,12 +1,10 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { Modules } from "@medusajs/framework/utils"
-import { getChatbotSettings } from "../lib/chatbot-settings"
 import { LEAD_EVENTS } from "../lib/lead-constants"
 import { leadService, type LeadRecord } from "../lib/leads"
 
 /**
- * New complete lead → email to the team (LEAD_NOTIFY_EMAILS + the list on the
- * admin Chatbot page). Needs SENDGRID_API_KEY; without it only the reference
+ * New complete lead → email to the team (LEAD_NOTIFY_EMAILS, comma separated). Needs SENDGRID_API_KEY; without it only the reference
  * is logged (never customer details).
  */
 
@@ -68,8 +66,7 @@ export default async function leadCreated({ event: { data }, container }: Subscr
   const logger = container.resolve("logger")
   try {
     const lead = (await leadService(container).retrieveLead(data.id)) as unknown as LeadRecord
-    const settings = await getChatbotSettings(container)
-    const to = [...new Set([...(process.env.LEAD_NOTIFY_EMAILS ?? "").split(","), ...settings.notify_emails].map((e) => e.trim().toLowerCase()).filter(Boolean))]
+    const to = [...new Set((process.env.LEAD_NOTIFY_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean))]
     if (!process.env.SENDGRID_API_KEY || !to.length) {
       logger.info(`[leads] new lead ${lead.reference} (${lead.type}); email alert not configured`)
       return

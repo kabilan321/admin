@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals"
-import { DEFAULT_CHATBOT_SETTINGS, mergeWithDefaults } from "../chatbot-settings"
+import { ChatbotSettingsSchema, DEFAULT_CHATBOT_SETTINGS } from "../chatbot-settings"
 import { handleAnswer, startChat, type EngineEnv } from "../chat/engine"
 import { parseDate } from "../chat/inputs"
 import { isOpenNow, nextOpening } from "../chat/hours"
@@ -353,9 +353,8 @@ describe("helpers", () => {
     expect(nextOpening(h, new Date("2026-12-18T07:00:00+05:30"))).toBe("today at 9:30 am")
   })
   it("settings fall back to defaults when stored data is broken", () => {
-    expect(mergeWithDefaults({ bot_name: "" }).bot_name).toBe("Eco Assistant")
-    expect(mergeWithDefaults({ bot_name: "Ezy" }).bot_name).toBe("Ezy")
-    expect(mergeWithDefaults(null).faqs.length).toBeGreaterThan(0)
+    expect(ChatbotSettingsSchema.safeParse(DEFAULT_CHATBOT_SETTINGS).success).toBe(true)
+    expect(DEFAULT_CHATBOT_SETTINGS.faqs.length).toBeGreaterThan(0)
   })
   it("backend solar calculator matches the website formulas", () => {
     const e = calculateSolar(4000)
